@@ -3,10 +3,11 @@ import SwiftUI
 @main
 struct GMenuApp: App {
     @State private var service = GmailService()
+    @State private var showSettings = false
 
     var body: some Scene {
         MenuBarExtra {
-            AccountListView(service: service)
+            AccountListView(service: service, showSettings: $showSettings)
                 .task {
                     service.start()
                 }
@@ -20,8 +21,17 @@ struct GMenuApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Settings {
+        Window("GMenu Settings", id: "settings") {
             SettingsView(service: service)
+                .onAppear {
+                    // Make settings window float on top
+                    DispatchQueue.main.async {
+                        for window in NSApplication.shared.windows where window.title == "GMenu Settings" {
+                            window.level = .floating
+                        }
+                    }
+                }
         }
+        .windowResizability(.contentSize)
     }
 }

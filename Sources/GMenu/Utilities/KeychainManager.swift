@@ -1,65 +1,38 @@
 import Foundation
-import Security
 
 struct KeychainManager {
-    private let service = "com.gmenu.oauth"
+    private var storageDir: URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let dir = appSupport.appendingPathComponent("GMenu/tokens", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [
+            .posixPermissions: 0o700  // owner-only access
+        ])
+        return dir
+    }
+
+    private func fileURL(for email: String) -> URL {
+        // Sanitize email for use as filename
+        let safe = email.replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: ":", with: "_")
+        return storageDir.appendingPathComponent("\(safe).json")
+    }
 
     func saveTokens(_ tokens: OAuthTokens, for email: String) throws {
         let data = try JSONEncoder().encode(tokens)
-
-        // Delete existing first
-        let deleteQuery: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: email,
-        ]
-        SecItemDelete(deleteQuery as CFDictionary)
-
-        let addQuery: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: email,
-            kSecValueData as String: data,
-        ]
-        let status = SecItemAdd(addQuery as CFDictionary, nil)
-        guard status == errSecSuccess else {
-            throw KeychainError.saveFailed(status)
-        }
+        try data.write(to: fileURL(for: email), options: [.atomic, .completeFileProtection])
     }
 
     func loadTokens(for email: String) throws -> OAuthTokens? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: email,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-        ]
-        var result: AnyObject?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-
-        if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = result as? Data else {
-            throw KeychainError.loadFailed(status)
-        }
+        let url = fileURL(for: email)
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let data = try Data(contentsOf: url)
         return try JSONDecoder().decode(OAuthTokens.self, from: data)
     }
 
     func deleteTokens(for email: String) throws {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: email,
-        ]
-        let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw KeychainError.deleteFailed(status)
+        let url = fileURL(for: email)
+        if FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.removeItem(at: url)
         }
     }
-}
-
-enum KeychainError: Error {
-    case saveFailed(OSStatus)
-    case loadFailed(OSStatus)
-    case deleteFailed(OSStatus)
 }

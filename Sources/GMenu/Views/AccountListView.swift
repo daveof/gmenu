@@ -2,6 +2,8 @@ import SwiftUI
 
 struct AccountListView: View {
     let service: GmailService
+    @Binding var showSettings: Bool
+    @Environment(\.openWindow) private var openWindow
 
     private var sortedAccounts: [AccountState] {
         service.accounts.sorted { a, b in
@@ -58,19 +60,6 @@ struct AccountListView: View {
                 .foregroundStyle(.blue)
                 .disabled(service.isRefreshing)
 
-                Button {
-                    Task { try? await service.addAccount() }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 10))
-                        Text("Add Account")
-                            .font(.system(size: 11))
-                    }
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.blue)
-
                 Spacer()
 
                 if let latest = service.accounts.compactMap(\.lastUpdated).max() {
@@ -85,11 +74,12 @@ struct AccountListView: View {
             Divider()
 
             HStack {
-                SettingsLink {
-                    Text("Settings...")
-                        .font(.system(size: 11))
+                Button("Settings...") {
+                    openWindow(id: "settings")
+                    NSApplication.shared.activate(ignoringOtherApps: true)
                 }
                 .buttonStyle(.plain)
+                .font(.system(size: 11))
                 .foregroundStyle(.secondary)
 
                 Spacer()
