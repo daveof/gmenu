@@ -5,12 +5,17 @@ struct GMenuApp: App {
     @State private var service = GmailService()
     @State private var showSettings = false
 
+    init() {
+        // Start polling immediately at launch, not when popover first opens
+        let svc = service
+        Task { @MainActor in
+            svc.start()
+        }
+    }
+
     var body: some Scene {
         MenuBarExtra {
             AccountListView(service: service, showSettings: $showSettings)
-                .task {
-                    service.start()
-                }
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: service.totalUnread > 0 ? "envelope.badge" : "envelope")
@@ -24,7 +29,6 @@ struct GMenuApp: App {
         Window("GMenu Settings", id: "settings") {
             SettingsView(service: service)
                 .onAppear {
-                    // Make settings window float on top
                     DispatchQueue.main.async {
                         for window in NSApplication.shared.windows where window.title == "GMenu Settings" {
                             window.level = .floating

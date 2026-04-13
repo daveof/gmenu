@@ -23,7 +23,11 @@ final class GmailService {
         accounts.reduce(0) { $0 + $1.unreadCount }
     }
 
+    private var hasStarted = false
+
     func start() {
+        guard !hasStarted else { return }
+        hasStarted = true
         notificationManager.requestPermission()
         loadConfigs()
         startPolling()
