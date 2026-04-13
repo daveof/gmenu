@@ -66,10 +66,7 @@ struct AccountRowView: View {
         .contentShape(Rectangle())
         .opacity(account.unreadCount > 0 ? 1.0 : 0.5)
         .onTapGesture {
-            let urlString = "https://mail.google.com/mail/u/?authuser=\(account.config.email)"
-            if let url = URL(string: urlString) {
-                NSWorkspace.shared.open(url)
-            }
+            BrowserHelper.openGmail(for: account.config.email)
         }
     }
 }
