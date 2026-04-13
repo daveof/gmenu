@@ -2,26 +2,26 @@ import SwiftUI
 
 @main
 struct GMenuApp: App {
+    @State private var service = GmailService()
+
     var body: some Scene {
         MenuBarExtra {
-            VStack(spacing: 0) {
-                Text("GMenu")
-                    .font(.headline)
-                    .padding()
-                Divider()
-                Button("Quit") {
-                    NSApplication.shared.terminate(nil)
+            AccountListView(service: service)
+                .task {
+                    service.start()
                 }
-                .keyboardShortcut("q")
-                .padding(8)
-            }
-            .frame(width: 300)
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: "envelope")
-                Text("0")
+                Image(systemName: service.totalUnread > 0 ? "envelope.badge" : "envelope")
+                if service.totalUnread > 0 {
+                    Text("\(service.totalUnread)")
+                }
             }
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView(service: service)
+        }
     }
 }
