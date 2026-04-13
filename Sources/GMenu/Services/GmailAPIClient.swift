@@ -9,26 +9,41 @@ struct GmailAPIClient: Sendable {
     }
 
     struct UnreadResult: Sendable {
-        let estimatedCount: Int
+        let count: Int
         let topMessageIds: [String]
     }
 
     func fetchUnreadPrimary(accessToken: String) async throws -> UnreadResult {
-        var components = URLComponents(string: "\(baseURL)/users/me/messages")!
-        components.queryItems = [
-            URLQueryItem(name: "q", value: "category:primary is:unread"),
-            URLQueryItem(name: "maxResults", value: "2"),
-        ]
-        var request = URLRequest(url: components.url!)
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        // Paginate to get the real count — resultSizeEstimate is unreliable.
+        // Each page returns only message id+threadId so this is lightweight.
+        var allIds: [String] = []
+        var pageToken: String? = nil
 
-        let (data, response) = try await session.data(for: request)
-        try checkHTTPResponse(response)
+        repeat {
+            var components = URLComponents(string: "\(baseURL)/users/me/messages")!
+            var queryItems = [
+                URLQueryItem(name: "q", value: "category:primary is:unread"),
+                URLQueryItem(name: "maxResults", value: "500"),
+            ]
+            if let token = pageToken {
+                queryItems.append(URLQueryItem(name: "pageToken", value: token))
+            }
+            components.queryItems = queryItems
 
-        let json = try JSONDecoder().decode(MessageListResponse.self, from: data)
+            var request = URLRequest(url: components.url!)
+            request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+
+            let (data, response) = try await session.data(for: request)
+            try checkHTTPResponse(response)
+
+            let json = try JSONDecoder().decode(MessageListResponse.self, from: data)
+            allIds.append(contentsOf: json.messages?.map(\.id) ?? [])
+            pageToken = json.nextPageToken
+        } while pageToken != nil
+
         return UnreadResult(
-            estimatedCount: json.resultSizeEstimate ?? 0,
-            topMessageIds: json.messages?.map(\.id) ?? []
+            count: allIds.count,
+            topMessageIds: Array(allIds.prefix(2))
         )
     }
 
@@ -88,6 +103,7 @@ enum GmailAPIError: Error, LocalizedError {
 struct MessageListResponse: Codable {
     let messages: [MessageRef]?
     let resultSizeEstimate: Int?
+    let nextPageToken: String?
 }
 
 struct MessageRef: Codable {

@@ -88,8 +88,8 @@ final class GmailService {
             let previousIds = account.lastSeenMessageIds
             if !previousIds.isEmpty {
                 let newIds = currentIds.subtracting(previousIds)
-                if !newIds.isEmpty && result.estimatedCount > 0 {
-                    let newCount = result.estimatedCount - account.unreadCount
+                if !newIds.isEmpty && result.count > 0 {
+                    let newCount = result.count - account.unreadCount
                     if newCount > 0 {
                         notificationManager.notifyNewEmails(
                             account: account.config.email,
@@ -99,7 +99,7 @@ final class GmailService {
                 }
             }
 
-            account.unreadCount = result.estimatedCount
+            account.unreadCount = result.count
             account.topMessages = previews
             account.lastSeenMessageIds = currentIds
             account.lastUpdated = Date()

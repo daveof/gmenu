@@ -48,7 +48,7 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
         )
 
         let result = try await client.fetchUnreadPrimary(accessToken: "fake-token")
-        #expect(result.estimatedCount == 5)
+        #expect(result.count == 2)  // actual message count, not resultSizeEstimate
         #expect(result.topMessageIds == ["msg1", "msg2"])
     }
 
