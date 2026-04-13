@@ -4,8 +4,8 @@ import Foundation
 
 @MainActor
 final class OAuthManager {
-    static let clientId = "YOUR_CLIENT_ID.apps.googleusercontent.com"
-    static let clientSecret = "YOUR_CLIENT_SECRET"
+    static let clientId: String = OAuthConfig.load().clientId
+    static let clientSecret: String = OAuthConfig.load().clientSecret
     private static let tokenURL = "https://oauth2.googleapis.com/token"
     private static let scope = "https://www.googleapis.com/auth/gmail.readonly email"
 
