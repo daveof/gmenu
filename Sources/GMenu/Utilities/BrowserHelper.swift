@@ -88,13 +88,24 @@ enum BrowserHelper {
     }
 
     private static func runAppleScript(_ source: String, fallbackURL: String) {
-        if let script = NSAppleScript(source: source) {
-            var error: NSDictionary?
-            script.executeAndReturnError(&error)
-            if error != nil {
+        // Use osascript subprocess instead of NSAppleScript — osascript has
+        // its own stable Automation TCC entry that survives app re-signing.
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        task.arguments = ["-e", source]
+        task.standardOutput = FileHandle.nullDevice
+        task.standardError = FileHandle.nullDevice
+        do {
+            try task.run()
+            task.waitUntilExit()
+            if task.terminationStatus != 0 {
                 if let url = URL(string: fallbackURL) {
                     NSWorkspace.shared.open(url)
                 }
+            }
+        } catch {
+            if let url = URL(string: fallbackURL) {
+                NSWorkspace.shared.open(url)
             }
         }
     }

@@ -68,15 +68,21 @@ codesign --force --sign - --entitlements /dev/stdin "${APP_DIR}" << ENTITLEMENTS
     <false/>
     <key>com.apple.security.network.client</key>
     <true/>
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
 </dict>
 </plist>
 ENTITLEMENTS
 
+# Install to /Applications
+echo "Installing to /Applications..."
+pkill -f "${APP_NAME}" 2>/dev/null || true
+sleep 1
+rm -rf "/Applications/${APP_NAME}.app"
+cp -r "${APP_DIR}" /Applications/
+
 echo ""
-echo "✓ Built: ${APP_DIR}"
+echo "✓ Installed: /Applications/${APP_NAME}.app"
 echo ""
-echo "To install:"
-echo "  cp -r ${APP_DIR} /Applications/"
-echo ""
-echo "To run now:"
-echo "  open ${APP_DIR}"
+echo "To run:"
+echo "  open /Applications/${APP_NAME}.app"
