@@ -59,19 +59,8 @@ final class GmailService {
 
     func refreshAll() async {
         isRefreshing = true
-        // Capture IDs so task group closures don't capture AccountState directly
-        // (AccountState is not Sendable). We look up by ID on the main actor.
-        let accountIds = accounts.map(\.id)
-        await withTaskGroup(of: Void.self) { group in
-            for accountId in accountIds {
-                group.addTask {
-                    await MainActor.run {
-                        guard let account = self.accounts.first(where: { $0.id == accountId }) else { return }
-                        // Kick off the async refresh from main actor context
-                        Task { await self.refreshAccount(account) }
-                    }
-                }
-            }
+        for account in accounts {
+            await refreshAccount(account)
         }
         isRefreshing = false
     }
