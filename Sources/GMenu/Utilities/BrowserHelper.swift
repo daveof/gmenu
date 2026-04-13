@@ -1,11 +1,9 @@
 import AppKit
 
 enum BrowserHelper {
-    /// Try to activate an existing Gmail tab for this account, or open a new one.
     static func openGmail(for email: String) {
         let gmailURL = "https://mail.google.com/mail/u/?authuser=\(email)"
 
-        // Detect default browser
         let defaultBrowser = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!)
         let browserName = defaultBrowser?.lastPathComponent.replacingOccurrences(of: ".app", with: "") ?? ""
 
@@ -23,14 +21,18 @@ enum BrowserHelper {
         case "Safari":
             activateOrOpenSafari(email: email, url: gmailURL)
         default:
-            // Unknown browser — just open a new tab
             if let url = URL(string: gmailURL) {
                 NSWorkspace.shared.open(url)
             }
         }
     }
 
-    /// Chrome-based browsers all use the same AppleScript dictionary
+    /// Chrome-based: each account gets its own tab. We tag tabs by navigating
+    /// to authuser=email, which Gmail resolves to /mail/u/N/. On subsequent
+    /// clicks we find the tab whose URL contains /mail/u/ for that account
+    /// by storing a mapping, OR we look for the title which contains the
+    /// account name. Simplest reliable approach: use the page title, which
+    /// Gmail sets to "Inbox (N) - email@domain.com - Gmail".
     private static func activateOrOpen(chromeApp: String, email: String, url: String) {
         let script = """
         tell application "\(chromeApp)"
@@ -39,7 +41,7 @@ enum BrowserHelper {
                 set tabIndex to 0
                 repeat with t in tabs of w
                     set tabIndex to tabIndex + 1
-                    if URL of t contains "mail.google.com" and URL of t contains "\(email)" then
+                    if URL of t contains "mail.google.com" and title of t contains "\(email)" then
                         set active tab index of w to tabIndex
                         set index of w to 1
                         set found to true
@@ -66,10 +68,8 @@ enum BrowserHelper {
         tell application "Safari"
             set found to false
             repeat with w in windows
-                set tabIndex to 0
                 repeat with t in tabs of w
-                    set tabIndex to tabIndex + 1
-                    if URL of t contains "mail.google.com" and URL of t contains "\(email)" then
+                    if URL of t contains "mail.google.com" and name of t contains "\(email)" then
                         set current tab of w to t
                         set index of w to 1
                         set found to true
@@ -92,7 +92,6 @@ enum BrowserHelper {
             var error: NSDictionary?
             script.executeAndReturnError(&error)
             if error != nil {
-                // AppleScript failed (e.g. no permission) — fall back to open
                 if let url = URL(string: fallbackURL) {
                     NSWorkspace.shared.open(url)
                 }
