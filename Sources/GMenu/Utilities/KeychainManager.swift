@@ -19,7 +19,7 @@ struct KeychainManager {
 
     func saveTokens(_ tokens: OAuthTokens, for email: String) throws {
         let data = try JSONEncoder().encode(tokens)
-        try data.write(to: fileURL(for: email), options: [.atomic, .completeFileProtection])
+        try data.write(to: fileURL(for: email), options: [.atomic])
     }
 
     func loadTokens(for email: String) throws -> OAuthTokens? {
