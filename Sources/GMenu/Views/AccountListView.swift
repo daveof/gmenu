@@ -30,17 +30,18 @@ struct AccountListView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 40)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(sortedAccounts) { account in
-                            AccountRowView(account: account)
-                            if account.id != sortedAccounts.last?.id {
-                                Divider().padding(.horizontal, 12)
-                            }
+                // Plain VStack sizes exactly to its content. A ScrollView here
+                // collapses to zero height on macOS 26, and LazyVStack adds stray
+                // gaps from row-height estimation — neither is needed for the
+                // handful of accounts this app monitors.
+                VStack(spacing: 0) {
+                    ForEach(sortedAccounts) { account in
+                        AccountRowView(account: account)
+                        if account.id != sortedAccounts.last?.id {
+                            Divider().padding(.horizontal, 12)
                         }
                     }
                 }
-                .frame(maxHeight: 400)
             }
 
             Divider()
