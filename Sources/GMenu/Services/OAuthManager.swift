@@ -105,7 +105,11 @@ final class OAuthManager {
         request.httpBody = body.data(using: .utf8)
 
         let (data, _) = try await URLSession.shared.data(for: request)
-        let response = try JSONDecoder().decode(TokenResponse.self, from: data)
+        guard let response = try? JSONDecoder().decode(TokenResponse.self, from: data) else {
+            let errorBody = String(data: data, encoding: .utf8) ?? "unknown"
+            print("Token refresh failed: \(errorBody)")
+            throw OAuthError.tokenRefreshFailed(errorBody)
+        }
 
         return OAuthTokens(
             accessToken: response.access_token,
@@ -235,6 +239,7 @@ enum OAuthError: Error, LocalizedError {
     case noTokens
     case serverFailed
     case tokenExchangeFailed(String)
+    case tokenRefreshFailed(String)
 
     var errorDescription: String? {
         switch self {
@@ -242,6 +247,7 @@ enum OAuthError: Error, LocalizedError {
         case .noTokens: return "No tokens found for account"
         case .serverFailed: return "Failed to start local auth server"
         case .tokenExchangeFailed(let detail): return "Token exchange failed: \(detail)"
+        case .tokenRefreshFailed(let detail): return "Token refresh failed: \(detail)"
         }
     }
 }
